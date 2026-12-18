@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
+import { Gauge } from "lucide-react";
 import { useCoverage } from "@/components/coverage-provider";
-import { useTmrDates } from "@/components/use-tmr-dates";
-import { currentFiscalQuarter, quarterLabel, tmrAddedBy, topAdded } from "@/lib/tmr-added";
+import { byDistrict, bySeManager, type RollupRow } from "@/lib/aggregate";
+import { pct1 } from "@/lib/format";
 
-const NO_DISTRICT = "(No district)";
-const NO_SEM = "(No SEM)";
+function isPlaceholder(key: string): boolean {
+  return key.startsWith("(");
+}
+
+function topCoverage(rows: RollupRow[]): RollupRow[] {
+  return rows.filter((r) => !isPlaceholder(r.key)).slice(0, 3);
+}
 
 function TopList({ title, rows, hrefFor, empty }: {
   title: string;
-  rows: { key: string; added: number }[] | null;
+  rows: RollupRow[] | null;
   hrefFor: (key: string) => string;
   empty: string;
 }) {
@@ -27,7 +32,10 @@ function TopList({ title, rows, hrefFor, empty }: {
           {rows.map((row) => (
             <li key={row.key} className="flex items-center justify-between gap-3 py-2 text-sm">
               <Link href={hrefFor(row.key)} className="truncate text-primary hover:underline">{row.key}</Link>
-              <span className="shrink-0 tabular-nums font-semibold">{row.added} <span className="font-normal text-muted-foreground">added</span></span>
+              <span className="shrink-0 tabular-nums font-semibold">
+                {pct1(row.pctAnyAse)}{" "}
+                <span className="font-normal text-muted-foreground">({row.covered} of {row.deals})</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -37,30 +45,25 @@ function TopList({ title, rows, hrefFor, empty }: {
 }
 
 export function TopAseAdded() {
-  const { visibleDeals, loading: dealsLoading } = useCoverage();
-  const { dates, error, now } = useTmrDates();
-  const quarter = now ? currentFiscalQuarter(now) : null;
-  const ready = Boolean(dates && quarter && !dealsLoading);
-  const districts = ready ? topAdded(tmrAddedBy(visibleDeals, dates!, quarter!, (d) => d.district ?? NO_DISTRICT)) : null;
-  const sems = ready ? topAdded(tmrAddedBy(visibleDeals, dates!, quarter!, (d) => d.seManager ?? NO_SEM)) : null;
+  const { quarterDeals, loading } = useCoverage();
+  const districts = loading ? null : topCoverage(byDistrict(quarterDeals));
+  const sems = loading ? null : topCoverage(bySeManager(quarterDeals));
 
   return (
-    <section aria-label="ASE TMRs added this quarter" className="mt-5 flex flex-col gap-3">
+    <section aria-label="Top ASE coverage" className="mt-5 flex flex-col gap-3">
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <UserPlus className="size-4 text-primary" aria-hidden="true" />
-          ASE TMRs added
+          <Gauge className="size-4 text-primary" aria-hidden="true" />
+          Top ASE coverage
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">Top added this quarter</p>
+        <p className="mt-1 text-xs text-muted-foreground">Top 3 by ASE coverage (share of Cap1 deals with any ASE). Region and quarter filters apply.</p>
       </div>
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <TopList title="Top 3 districts" rows={districts} empty="No ASE TMRs added yet this quarter."
-            hrefFor={(key) => `/ase-added/accounts?${new URLSearchParams({ district: key })}`} />
-          <TopList title="Top 3 SEMs" rows={sems} empty="No ASE TMRs added yet this quarter."
-            hrefFor={(key) => `/ase-added/accounts?${new URLSearchParams({ sem: key })}`} />
-        </div>
-      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <TopList title="Top 3 districts" rows={districts} empty="No deals in this scope."
+          hrefFor={(key) => `/uncovered?${new URLSearchParams({ district: key })}`} />
+        <TopList title="Top 3 SEMs" rows={sems} empty="No deals in this scope."
+          hrefFor={(key) => `/uncovered?${new URLSearchParams({ sem: key })}`} />
+      </div>
     </section>
   );
 }
