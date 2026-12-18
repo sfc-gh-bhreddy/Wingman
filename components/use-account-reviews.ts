@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AccountMark, AccountReview, AccountReviewChange } from "@/lib/account-review-types";
+import { trackUsage } from "@/components/use-usage";
 
 /**
  * Loads saved account overrides and holds unsaved edits. Pending values use
@@ -59,6 +60,8 @@ export function useAccountReviews() {
       if (!res.ok) throw new Error(body.error ?? "Changes could not be saved.");
       apply(body.reviews);
       setPending(new Map());
+      // Only after a confirmed save, so failed attempts aren't counted as saves.
+      trackUsage("status_save", { action: "account-review", details: { changes: changes.length } });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Changes could not be saved.");
     } finally {

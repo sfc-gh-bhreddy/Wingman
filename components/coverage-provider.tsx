@@ -4,6 +4,7 @@ import * as React from "react";
 import type { Deal } from "@/lib/types";
 import { FOCUS_REGIONS } from "@/lib/constants";
 import { attachActivationHistory, type ActivationHistoryRow } from "@/lib/activation-history";
+import { trackUsage } from "@/components/use-usage";
 
 export type RegionFilter = "FOCUS" | "ALL" | string;
 export type QuarterFilter = number | "ALL";
@@ -73,6 +74,17 @@ export function CoverageProvider({ children }: { children: React.ReactNode }) {
   const [evidenceError, setEvidenceError] = React.useState<string | null>(null);
   const [region, setRegion] = React.useState<RegionFilter>("FOCUS");
   const [quarter, setQuarter] = React.useState<QuarterFilter>("ALL");
+
+  // Tracked at the provider so every filter control is covered once, rather
+  // than instrumenting each call site.
+  const trackedSetRegion = React.useCallback((r: RegionFilter) => {
+    setRegion(r);
+    trackUsage("filter_change", { action: "region", filters: { region: r } });
+  }, []);
+  const trackedSetQuarter = React.useCallback((q: QuarterFilter) => {
+    setQuarter(q);
+    trackUsage("filter_change", { action: "quarter", filters: { quarter: q } });
+  }, []);
 
   React.useEffect(() => {
     setHasMounted(true);
@@ -206,9 +218,9 @@ export function CoverageProvider({ children }: { children: React.ReactNode }) {
         evidenceLoading,
         evidenceError,
         region,
-        setRegion,
+        setRegion: trackedSetRegion,
         quarter,
-        setQuarter,
+        setQuarter: trackedSetQuarter,
         hasMounted,
         visibleDeals,
         quarterDeals,

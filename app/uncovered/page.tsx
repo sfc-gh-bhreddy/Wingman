@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { useCoverage } from "@/components/coverage-provider";
 import { summarize } from "@/lib/aggregate";
 import { exportCsv } from "@/lib/csv";
+import { trackUsage } from "@/components/use-usage";
 import { formatUsd } from "@/lib/format";
 import { regionLabel } from "@/lib/constants";
 import type { Deal } from "@/lib/types";
@@ -194,7 +195,10 @@ function UncoveredInner() {
           </div>
           <button
             type="button"
-            onClick={() => exportCsv(filtered, "ase-coverage-cap1s.csv")}
+            onClick={() => {
+              trackUsage("export", { action: "ase-coverage", details: { rows: filtered.length } });
+              exportCsv(filtered, "ase-coverage-cap1s.csv");
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
           >
             <Download className="size-3.5" />

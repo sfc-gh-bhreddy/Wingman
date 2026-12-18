@@ -8,6 +8,7 @@ import { formatUsd, formatDate, dash } from "@/lib/format";
 import type { Deal } from "@/lib/types";
 import { TmrDraftDrawer } from "@/components/tmr-draft-drawer";
 import { isDraftReady } from "@/lib/tmr-draft";
+import { trackUsage } from "@/components/use-usage";
 
 function exportSelectedCsv(deals: Deal[]) {
   const cols = [
@@ -359,6 +360,7 @@ export function DealsTable({
   function downloadSelected() {
     const picks = sorted.filter((d) => selected.has(d.opportunityId));
     if (picks.length === 0) return;
+    trackUsage("export", { action: "selected-deals", details: { rows: picks.length } });
     exportSelectedCsv(picks);
   }
 
@@ -521,7 +523,7 @@ export function DealsTable({
                 <td className="px-4 py-2.5 font-medium">
                   <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); setDraftDeal(d) }}
+                    onClick={(e) => { e.stopPropagation(); setDraftDeal(d); trackUsage("tmr_drawer", { action: "open", details: { draftReady: isDraftReady(d.tmrDraft) } }) }}
                     className="inline-flex items-center gap-1.5 text-left underline decoration-dotted decoration-1 underline-offset-2 hover:opacity-70"
                     title={isDraftReady(d.tmrDraft) ? "Open the AI-drafted TMR" : "Open TMR details"}
                   >

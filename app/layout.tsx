@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CoverageProvider } from "@/components/coverage-provider";
 import { Sidebar } from "@/components/sidebar";
+import { UsageTracker } from "@/components/usage-tracker";
 import { APP_TITLE, APP_DESCRIPTION } from "@/lib/constants";
 
 const geistSans = Geist({
@@ -34,6 +36,9 @@ export default function RootLayout({
     >
       <body className="antialiased min-h-screen bg-background text-foreground">
         <ThemeProvider>
+          <Suspense fallback={null}>
+            <UsageTracker />
+          </Suspense>
           <CoverageProvider>
             <Sidebar />
             <div className="pl-56">{children}</div>

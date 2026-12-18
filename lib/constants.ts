@@ -9,6 +9,11 @@ export const APP_TITLE = "Wingman";
 export const APP_DESCRIPTION =
   "ASC Engineer coverage on Cap1 deals across the Commercial org (FY27).";
 export const LOGO_PATH = "/icon.svg";
+/**
+ * Stamped on every usage event so activity can be tied to a release. Set
+ * WINGMAN_VERSION to the deployed image tag in the service spec; "dev" locally.
+ */
+export const APP_VERSION = process.env.WINGMAN_VERSION || "dev";
 
 // ----------------------------------------------------------------------------
 // FISCAL SCOPE
