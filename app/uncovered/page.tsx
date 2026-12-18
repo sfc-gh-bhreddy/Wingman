@@ -164,7 +164,7 @@ function UncoveredInner() {
       ? { district: true, seManager: true, owner: true, quarter: false }
       : drillSem
         ? { district: true, owner: true, leadSe: true, quarter: false }
-        : { district: true, seManager: true, owner: true };
+        : { district: true, seManager: true, owner: true, leadSe: true, quarter: false };
   const hideTmrLink = Boolean(drillDistrict || drillOwner);
 
   return (

@@ -30,7 +30,6 @@ export function MethodologyNote() {
   return (
     <Callout title="Red triangle: AE / SE coverage" tone="red">
       5 or more distinct Cap1 deals and less than 10% with ASE evidence in the selected region and quarter.
-      Coverage = ASE-assigned deals / all deals in that book x 100. Review gaps and submit a TMR where support is needed.
     </Callout>
   );
 }
