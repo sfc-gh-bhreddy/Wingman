@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18
+- **What:** Overview "Top 3 districts" and "Top 3 SEMs" now rank by ASE coverage % (same basis as the rollup pages) and link to the ASE Coverage list for that district or SEM. Also committed what was already live from the usage build: usage tracking (page views, exports, filters, saves) into WINGMAN_USAGE_EVENTS, the Lead SE column in ASE Coverage drill-downs, and removal of the coverage-formula sentence from the red-triangle note. Service now also sets WINGMAN_VERSION to the image tag.
+- **Why:** Overview and rollups disagreed on who is "top" because they ranked by different measures; git did not match what was live.
+- **Commits:** cb80e80 (Overview ranking), 4d23f37 (usage tracking), d667d3b (Lead SE column, note change)
+- **Image:** wingman:consolidated-20261218
+
 ## 2026-11-10
 - **What:** Team capacity moved to a quiet "Estimated team capacity" banner at the bottom of Overview, with a "submit a TMR regardless" nudge. Top 3 district/SEM links now open a new page listing the accounts added this quarter. Labels renamed everywhere: Lead SE -> SE, SE Manager -> SEM, Owner (AE) -> AE, (No SE manager) -> (No SEM). AE/SE/SEM drill-downs drop the Quarter column and show the other two roles.
 - **Why:** Bhargavi's review: capacity was too prominent, leaderboard drills should show what was added, shorter role labels, cleaner person drill-downs.
