@@ -18,10 +18,10 @@ function exportSelectedCsv(deals: Deal[]) {
     { h: "SEM", g: (d: Deal) => d.seManager ?? "" },
     { h: "AE", g: (d: Deal) => d.owner ?? "" },
     { h: "SE", g: (d: Deal) => d.leadSe ?? "" },
-    { h: "Quarter", g: (d: Deal) => d.fiscalPeriod },
+    { h: "Quarter", g: (d: Deal) => (d.isOpenOpportunity ? `Open opp (${d.openStage ?? ""})` : d.fiscalPeriod) },
     { h: "Close Date", g: (d: Deal) => d.closeDate ?? "" },
-    { h: "Cap1 ACV", g: (d: Deal) => String(d.cap1Acv) },
-    { h: "TTM Consumption", g: (d: Deal) => String(d.ytdConsumption) },
+    { h: "Cap1 ACV", g: (d: Deal) => (d.isOpenOpportunity ? "Open opportunity" : String(d.cap1Acv)) },
+    { h: "TTM Consumption", g: (d: Deal) => (d.isOpenOpportunity ? "" : String(d.ytdConsumption)) },
     { h: "Status", g: (d: Deal) => d.coverageStatus },
     { h: "Opportunity ID", g: (d: Deal) => d.opportunityId },
   ];
@@ -453,7 +453,7 @@ export function DealsTable({
           </div>
         )}
         <span className="text-xs text-muted-foreground ml-auto">
-          {sorted.length} deal{sorted.length !== 1 ? "s" : ""}
+          {sorted.length} row{sorted.length !== 1 ? "s" : ""}
           {activeFilterCount > 0 ? ` · ${activeFilterCount} column filter${activeFilterCount > 1 ? "s" : ""}` : ""}
         </span>
       </div>
@@ -546,15 +546,15 @@ export function DealsTable({
                 {showColumns.leadSe ? <td className="px-3 py-2.5">{d.leadSe ?? <span className="text-muted-foreground">No SE assigned</span>}</td> : null}
                 {showColumns.quarter === false ? null : (
                   <td className="px-3 py-2.5 whitespace-nowrap">
-                    {d.fiscalPeriod}
+                    {d.isOpenOpportunity ? <span className="text-muted-foreground">Open opp · {d.openStage}</span> : d.fiscalPeriod}
                     {d.isOpenQuarter ? (
                       <span className="ml-1 text-[10px] text-muted-foreground">(open)</span>
                     ) : null}
                   </td>
                 )}
                 <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(d.closeDate)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{formatUsd(d.cap1Acv)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{formatUsd(d.ytdConsumption)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{d.isOpenOpportunity ? <span className="text-muted-foreground">Open opportunity</span> : formatUsd(d.cap1Acv)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{d.isOpenOpportunity ? "" : formatUsd(d.ytdConsumption)}</td>
                 <td className="px-3 py-2.5" onClick={renderStatus ? (e) => e.stopPropagation() : undefined}>
                   {renderStatus ? renderStatus(d) : <StatusBadge status={d.coverageStatus} />}
                 </td>

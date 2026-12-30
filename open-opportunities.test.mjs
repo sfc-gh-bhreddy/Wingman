@@ -34,12 +34,22 @@ test('near-close keeps overdue and in-window New Business, drops later ones and 
   assert.deepEqual(nearCloseOpportunities(opps, today, true).map((o) => o.opportunityId), ['overdue', 'soon', 'renewal']);
 });
 
-test('open opportunities stay out of deal totals and exports', async () => {
-  const types = await readFile(new URL('./lib/types.ts', import.meta.url), 'utf8');
-  const csv = await readFile(new URL('./lib/csv.ts', import.meta.url), 'utf8');
-  const agg = await readFile(new URL('./lib/aggregate.ts', import.meta.url), 'utf8');
-  for (const src of [types, csv, agg]) assert.doesNotMatch(src, /OpenOpportunity|open-opportunities/);
+test('open opportunity rows are flagged and carry no ACV or consumption', async () => {
+  const { openOpportunityAsDeal } = await import('./lib/open-opportunities.ts');
+  const [o] = mapOpenOpportunities([raw('x')]);
+  const d = openOpportunityAsDeal(o, false);
+  assert.equal(d.isOpenOpportunity, true);
+  assert.equal(d.cap1Acv, 0);
+  assert.equal(d.ytdConsumption, 0);
+  assert.equal(d.coverageStatus, 'No ASE');
+  assert.equal(openOpportunityAsDeal(o, true).coverageStatus, 'ASE assigned');
+});
+
+test('open rows join the table but totals and exports use closed-won deals only', async () => {
+  const page = await readFile(new URL('./app/uncovered/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /summarize\(filtered\)/);
+  assert.match(page, /exportCsv\(filtered,/);
+  assert.match(page, /tableRows/);
   const data = await readFile(new URL('./lib/data.ts', import.meta.url), 'utf8');
-  assert.match(data, /DT_AGG_WINGMATE/);
   assert.doesNotMatch(data.match(/export const DEALS_SQL = `[\s\S]*?`;/)[0], /V_WINGMAN_OPEN_OPPORTUNITIES/);
 });

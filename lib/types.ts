@@ -97,6 +97,10 @@ export interface Deal {
   isPartnerAccount: boolean;
   /** True when the account has both Closed Won On Demand and Capacity opportunities. */
   isOdFlip: boolean;
+  /** Row is an open near-close opportunity, not a closed-won Cap1 deal. Excluded from totals and exports. */
+  isOpenOpportunity?: boolean;
+  /** Salesforce stage for an open opportunity row. */
+  openStage?: string | null;
 }
 
 export interface UserContext {

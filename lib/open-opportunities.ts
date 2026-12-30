@@ -1,3 +1,5 @@
+import type { Deal } from "@/lib/types";
+
 /** Rolling window: open opportunities expected to close within this many days. */
 export const NEAR_CLOSE_DAYS = 30;
 
@@ -102,4 +104,52 @@ export function nearCloseOpportunities(
       o.closeDate <= cutoff &&
       (includeAllTypes || o.opportunityType === DEFAULT_OPEN_OPP_TYPE),
   );
+}
+
+/**
+ * Shape an open opportunity as a table row so it sits with the account's other
+ * rows. Flagged isOpenOpportunity so totals and exports can leave it out.
+ */
+export function openOpportunityAsDeal(o: OpenOpportunity, accountHasAse: boolean): Deal {
+  return {
+    opportunityId: o.opportunityId,
+    accountId: o.accountId,
+    accountName: o.accountName,
+    region: o.region,
+    fiscalPeriod: "",
+    fqNum: 0,
+    fiscalQuarter: "",
+    isOpenQuarter: false,
+    closeDate: o.closeDate,
+    cap1Acv: 0,
+    hasTmr: false,
+    hasActivationTag: false,
+    hasUcTeamAse: false,
+    hasAccountTeamAse: false,
+    hasAnyAse: accountHasAse,
+    hasAseByClose: false,
+    coverageStatus: accountHasAse ? "ASE assigned" : "No ASE",
+    district: o.district,
+    rvp: o.rvp,
+    owner: o.owner,
+    seManager: o.seManager,
+    leadSe: o.leadSe,
+    assignedAse: null,
+    assignedAseEmail: null,
+    ytdConsumption: 0,
+    consumptionStage: "Not Started",
+    isNewToSnowflake: false,
+    recommendedTopicId: null,
+    topicConfidence: "inferred",
+    isSiInvolved: false,
+    siPartnerName: null,
+    isPartnerInvolved: false,
+    partnerName: null,
+    isPsInvolved: false,
+    psEngagement: null,
+    isPartnerAccount: false,
+    isOdFlip: false,
+    isOpenOpportunity: true,
+    openStage: o.stageName,
+  };
 }

@@ -1,13 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Download, ChevronDown } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { DealsTable } from "@/components/deals-table";
 import { StatusBadge } from "@/components/status-badge";
-import { OpenOpportunitiesSection } from "@/components/open-opportunities-section";
 import { useCoverage } from "@/components/coverage-provider";
 import { summarize } from "@/lib/aggregate";
 import { exportCsv } from "@/lib/csv";
@@ -15,6 +14,7 @@ import { trackUsage } from "@/components/use-usage";
 import { formatUsd } from "@/lib/format";
 import { regionLabel } from "@/lib/constants";
 import type { Deal } from "@/lib/types";
+import { NEAR_CLOSE_DAYS, nearCloseOpportunities, openOpportunityAsDeal } from "@/lib/open-opportunities";
 import { useAccountReviews } from "@/components/use-account-reviews";
 import { MARK_LABELS, marksAsInvolved, type AccountMark } from "@/lib/account-review-types";
 
@@ -31,6 +31,8 @@ function signalLabels(deal: Deal): string[] {
 
 function UncoveredInner() {
   const { quarterDeals, deals: allDeals, openOpportunities, openOpportunitiesError } = useCoverage();
+  const [showOpenOpps, setShowOpenOpps] = useState(true);
+  const [openAllTypes, setOpenAllTypes] = useState(false);
   const params = useSearchParams();
 
   const drillRegion = params.get("region");
@@ -80,27 +82,43 @@ function UncoveredInner() {
   const isPersonDrill = Boolean(drillSe || drillOwner);
   const reviews = useAccountReviews();
   const filtered = sorted;
+  // Open near-close opportunities join the table (same drill-down) but are never in totals or exports.
+  const accountsWithAseAll = new Set(allDeals.filter((d) => d.hasAnyAse).map((d) => d.accountId));
+  const openDeals: Deal[] = showOpenOpps
+    ? nearCloseOpportunities(openOpportunities, new Date(), openAllTypes)
+        .filter((o) => {
+          if (drillRegion) return o.region === drillRegion;
+          if (drillDistrict) return (o.district ?? "(No district)") === drillDistrict;
+          if (drillSem) return (o.seManager ?? "(No SEM)") === drillSem;
+          if (drillSe) return (o.leadSe ?? "(No SE)") === drillSe;
+          if (drillOwner) return (o.owner ?? "(No owner)") === drillOwner;
+          if (drillAse) return false;
+          return true;
+        })
+        .map((o) => openOpportunityAsDeal(o, accountsWithAseAll.has(o.accountId)))
+    : [];
+  const tableRows: Deal[] = [...filtered, ...openDeals];
   // Partition by account: an opportunity-level registration can flag only one
   // of several deals, but the account should appear in just one section.
   const autoReviewIds = new Set(
-    isPersonDrill ? filtered.filter((deal) => signalLabels(deal).length > 0).map((deal) => deal.accountId) : [],
+    isPersonDrill ? tableRows.filter((deal) => signalLabels(deal).length > 0).map((deal) => deal.accountId) : [],
   );
   // Saved AE/SE overrides decide placement; unsaved edits wait for Save so rows don't jump.
   const reviewAccountIds = new Set(
     isPersonDrill
-      ? [...new Set(filtered.map((deal) => deal.accountId))].filter((id) => {
+      ? [...new Set(tableRows.map((deal) => deal.accountId))].filter((id) => {
           const mark = reviews.saved.get(id)?.mark;
           if (mark === "NO_ASE") return false;
           return marksAsInvolved(mark) || autoReviewIds.has(id);
         })
       : [],
   );
-  const accountHasAse = new Set(filtered.filter((deal) => deal.hasAnyAse).map((deal) => deal.accountId));
+  const accountHasAse = accountsWithAseAll;
   const regularDeals = isPersonDrill
-    ? filtered.filter((deal) => !reviewAccountIds.has(deal.accountId))
-    : filtered;
+    ? tableRows.filter((deal) => !reviewAccountIds.has(deal.accountId))
+    : tableRows;
   const reviewDeals = isPersonDrill
-    ? filtered.filter((deal) => reviewAccountIds.has(deal.accountId))
+    ? tableRows.filter((deal) => reviewAccountIds.has(deal.accountId))
     : [];
   const reviewAccountCount = new Set(reviewDeals.map((deal) => deal.accountId)).size;
   const accountSignals = new Map<string, Set<string>>();
@@ -158,17 +176,6 @@ function UncoveredInner() {
       }
     : undefined;
   const s = summarize(filtered);
-  // Open opportunities follow the same drill-down as the deal table but never feed totals or exports.
-  const openScope = openOpportunities.filter((o) => {
-    if (drillRegion) return o.region === drillRegion;
-    if (drillDistrict) return (o.district ?? "(No district)") === drillDistrict;
-    if (drillSem) return (o.seManager ?? "(No SEM)") === drillSem;
-    if (drillSe) return (o.leadSe ?? "(No SE)") === drillSe;
-    if (drillOwner) return (o.owner ?? "(No owner)") === drillOwner;
-    if (drillAse) return false;
-    return true;
-  });
-  const accountsWithAseAll = new Set(allDeals.filter((d) => d.hasAnyAse).map((d) => d.accountId));
   // Person drills (AE / SE / SEM): hide the person being drilled, show the other two roles, no Quarter column.
   const tableColumns = drillOwner
     ? { district: true, seManager: true, leadSe: true, quarter: false }
@@ -218,6 +225,20 @@ function UncoveredInner() {
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={showOpenOpps} onChange={(e) => setShowOpenOpps(e.target.checked)} />
+            Include open opportunities closing within {NEAR_CLOSE_DAYS} days ({openDeals.length})
+          </label>
+          {showOpenOpps ? (
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={openAllTypes} onChange={(e) => setOpenAllTypes(e.target.checked)} />
+              Include renewals and other types
+            </label>
+          ) : null}
+          {openOpportunitiesError ? <span role="alert" className="text-destructive">Open opportunities unavailable: {openOpportunitiesError}</span> : null}
+        </div>
+
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
           <span>
             <strong className="text-foreground">{s.deals}</strong> Cap1 deals
@@ -258,13 +279,8 @@ function UncoveredInner() {
             </p>
           </section>
         ) : null}
-        <OpenOpportunitiesSection
-          opportunities={openScope}
-          accountsWithAse={accountsWithAseAll}
-          error={openOpportunitiesError}
-        />
         <p className="text-xs text-muted-foreground">
-          Sorted by status (No ASE first), then by close date. Use column headers to re-sort or filter.
+          Sorted by status (No ASE first), then by close date. Open opportunities are not counted in Cap1 deals, ACV or exports. Use column headers to re-sort or filter.
         </p>
         {isPersonDrill && (reviews.dirtyCount > 0 || reviews.error) ? (
           <div

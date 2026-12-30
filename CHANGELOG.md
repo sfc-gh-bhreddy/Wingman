@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-30
-- **What:** ASE Coverage now has an "Open opportunities closing soon" section below the Cap1 deal table: open Negotiation / Deal Imminent / Deal Review opportunities in Comm East and Comm West expected to close within 30 days (overdue ones included), New Business by default with a checkbox for renewals and other types. Each row shows stage, target close, region, district, AE, lead SE, an ASE status, and an Open TMR link. "Open opportunity" stands in for Cap1 ACV and TTM consumption is blank. Follows the same district / SEM / SE / AE drill-downs as the deal table.
+- **What:** ASE Coverage now includes open opportunities as rows in the main table, next to each account's other rows: open Negotiation / Deal Imminent / Deal Review opportunities in Comm East and Comm West expected to close within 30 days (overdue included), New Business by default with checkboxes to hide them or include renewals and other types. The Quarter column shows "Open opp · stage", Cap1 ACV shows "Open opportunity", TTM consumption is blank. AE/SE drill-downs use the same status dropdown (No ASE / Not a fit / PS / SI) on these rows, and they follow the same district / SEM / SE / AE drill-downs.
 - **Why:** AEs and SEs asked to see near-close opportunities and open a TMR before the deal closes. Kept as a separate feed so closed-won Cap1 totals, attach rates, rollups and exports are unchanged.
 - **Data:** new live view ACCOUNT_ENGINEERING.PIPELINE.V_WINGMAN_OPEN_OPPORTUNITIES (no data copy), built on the certified DD_SALESFORCE_OPPORTUNITY table plus the Salesforce close date. Lead SE is the opportunity-level field, which matched the SE-confirmed list. See data_sources.sql section 15.
 - **Commit / Image:** not released yet (local only).
