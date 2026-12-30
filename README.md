@@ -53,7 +53,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | Page | Description |
 |------|-------------|
 | Overview | FY27 Cap1 coverage summary across all commercial districts |
-| ASE Coverage | Uncovered accounts with suggested play (ASE / Bluebird / Webinar), plus open opportunities closing within 30 days (separate from Cap1 totals) |
+| ASE Coverage | Uncovered accounts with suggested play (ASE / Bluebird / Webinar), with open opportunities closing within 30 days as rows (not counted in Cap1 totals) |
 | DM / SEM / AE / SE Rollup | Coverage breakdown by manager hierarchy |
 | Dictionary | Explains all signals, pills, and what SI involved means |
 | How to navigate | Step-by-step: find your account, check the play, open a TMR |
