@@ -7,6 +7,12 @@ import { querySnowflake, querySnowflakeLongRunning } from "@/lib/snowflake";
 // kept only for reference (not used in the query).
 // import { ASE_TMR_SPECIALIST_TYPES, EXCLUDED_OPPORTUNITY_IDS, FISCAL_YEAR } from "@/lib/constants";
 import { ASE_TMR_SPECIALIST_TYPES } from "@/lib/constants";
+import {
+  OPEN_OPPORTUNITIES_SQL,
+  mapOpenOpportunities,
+  type OpenOpportunity,
+  type RawOpenOpportunity,
+} from "@/lib/open-opportunities";
 import type { CoverageStatus, Deal, UserContext } from "@/lib/types";
 
 // LOCAL DEV BUILD. All Snowflake access goes through lib/snowflake.ts, which
@@ -194,6 +200,12 @@ export async function getDeals(): Promise<Deal[]> {
       isOdFlip: Boolean(r.IS_OD_FLIP),
     };
   });
+}
+
+/** Open near-close opportunities; a separate feed that never touches the Cap1 deal list. */
+export async function getOpenOpportunities(): Promise<OpenOpportunity[]> {
+  const rows = await runQueryLong<RawOpenOpportunity>(OPEN_OPPORTUNITIES_SQL);
+  return mapOpenOpportunities(rows);
 }
 
 export const getLiveEvidence = createEvidenceLoader(() => runQueryLong<LiveEvidenceRow>(LIVE_EVIDENCE_SQL));

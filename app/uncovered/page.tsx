@@ -7,6 +7,7 @@ import { Download, ChevronDown } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { DealsTable } from "@/components/deals-table";
 import { StatusBadge } from "@/components/status-badge";
+import { OpenOpportunitiesSection } from "@/components/open-opportunities-section";
 import { useCoverage } from "@/components/coverage-provider";
 import { summarize } from "@/lib/aggregate";
 import { exportCsv } from "@/lib/csv";
@@ -29,7 +30,7 @@ function signalLabels(deal: Deal): string[] {
 }
 
 function UncoveredInner() {
-  const { quarterDeals } = useCoverage();
+  const { quarterDeals, deals: allDeals, openOpportunities, openOpportunitiesError } = useCoverage();
   const params = useSearchParams();
 
   const drillRegion = params.get("region");
@@ -157,6 +158,17 @@ function UncoveredInner() {
       }
     : undefined;
   const s = summarize(filtered);
+  // Open opportunities follow the same drill-down as the deal table but never feed totals or exports.
+  const openScope = openOpportunities.filter((o) => {
+    if (drillRegion) return o.region === drillRegion;
+    if (drillDistrict) return (o.district ?? "(No district)") === drillDistrict;
+    if (drillSem) return (o.seManager ?? "(No SEM)") === drillSem;
+    if (drillSe) return (o.leadSe ?? "(No SE)") === drillSe;
+    if (drillOwner) return (o.owner ?? "(No owner)") === drillOwner;
+    if (drillAse) return false;
+    return true;
+  });
+  const accountsWithAseAll = new Set(allDeals.filter((d) => d.hasAnyAse).map((d) => d.accountId));
   // Person drills (AE / SE / SEM): hide the person being drilled, show the other two roles, no Quarter column.
   const tableColumns = drillOwner
     ? { district: true, seManager: true, leadSe: true, quarter: false }
@@ -246,6 +258,11 @@ function UncoveredInner() {
             </p>
           </section>
         ) : null}
+        <OpenOpportunitiesSection
+          opportunities={openScope}
+          accountsWithAse={accountsWithAseAll}
+          error={openOpportunitiesError}
+        />
         <p className="text-xs text-muted-foreground">
           Sorted by status (No ASE first), then by close date. Use column headers to re-sort or filter.
         </p>

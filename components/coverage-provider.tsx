@@ -5,6 +5,7 @@ import type { Deal } from "@/lib/types";
 import { FOCUS_REGIONS } from "@/lib/constants";
 import { attachActivationHistory, type ActivationHistoryRow } from "@/lib/activation-history";
 import { trackUsage } from "@/components/use-usage";
+import type { OpenOpportunity } from "@/lib/open-opportunities";
 
 export type RegionFilter = "FOCUS" | "ALL" | string;
 export type QuarterFilter = number | "ALL";
@@ -26,6 +27,9 @@ interface CoverageState {
   visibleDeals: Deal[];
   /** deals filtered by BOTH region and quarter (rollups + uncovered list) */
   quarterDeals: Deal[];
+  /** Open near-close opportunities in the selected region; never part of deal totals. */
+  openOpportunities: OpenOpportunity[];
+  openOpportunitiesError: string | null;
 }
 
 const CoverageContext = React.createContext<CoverageState | null>(null);
@@ -74,6 +78,34 @@ export function CoverageProvider({ children }: { children: React.ReactNode }) {
   const [evidenceError, setEvidenceError] = React.useState<string | null>(null);
   const [region, setRegion] = React.useState<RegionFilter>("FOCUS");
   const [quarter, setQuarter] = React.useState<QuarterFilter>("ALL");
+  const [openOpps, setOpenOpps] = React.useState<OpenOpportunity[]>([]);
+  const [openOppsError, setOpenOppsError] = React.useState<string | null>(null);
+
+  // Separate feed: a failure here must never block or alter the Cap1 deal list.
+  React.useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      if (document.visibilityState === "hidden") return;
+      fetch("/api/open-opportunities", { cache: "no-store" })
+        .then(async (res) => {
+          const body = await res.json();
+          if (!res.ok) throw new Error(body.error ?? "Request failed");
+          if (!cancelled) {
+            setOpenOpps(body.rows as OpenOpportunity[]);
+            setOpenOppsError(null);
+          }
+        })
+        .catch((e) => {
+          if (!cancelled) setOpenOppsError(e.message);
+        });
+    };
+    load();
+    const interval = window.setInterval(load, 5 * 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   // Tracked at the provider so every filter control is covered once, rather
   // than instrumenting each call site.
@@ -208,6 +240,11 @@ export function CoverageProvider({ children }: { children: React.ReactNode }) {
     [visibleDeals, quarter],
   );
 
+  const openOpportunities = React.useMemo(() => {
+    if (region === "ALL" || region === "FOCUS") return openOpps.filter((o) => FOCUS_REGIONS.includes(o.region));
+    return openOpps.filter((o) => o.region === region);
+  }, [openOpps, region]);
+
   return (
     <CoverageContext.Provider
       value={{
@@ -224,6 +261,8 @@ export function CoverageProvider({ children }: { children: React.ReactNode }) {
         hasMounted,
         visibleDeals,
         quarterDeals,
+        openOpportunities,
+        openOpportunitiesError: openOppsError,
       }}
     >
       {children}

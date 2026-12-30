@@ -87,3 +87,18 @@ FROM ACCOUNT_ENGINEERING.WINGMAN.ACE_TOPIC_HINTS;
 SELECT NAME, DISPLAY_NAME
 FROM SNOWFLAKE.ACCOUNT_USAGE.USERS
 WHERE NAME = CURRENT_USER() AND DELETED_ON IS NULL;
+
+-- 15. Open near-close opportunities (separate feed; never part of the Cap1 deal list)
+--     View: ACCOUNT_ENGINEERING.PIPELINE.V_WINGMAN_OPEN_OPPORTUNITIES (owned by
+--     ACCOUNT_ENGINEERING_ADMIN_RL, live view, no copy of source data).
+--     Source of truth: lib/open-opportunities.ts (OPEN_OPPORTUNITIES_SQL).
+--     Built from SNOW_CERTIFIED.SALESFORCE_OPPORTUNITY.DD_SALESFORCE_OPPORTUNITY
+--       (open, non-deleted, CommAcqEast/CommAcqWest, stage Negotiation / Deal
+--       Imminent / Deal Review; opportunity-level lead SE and use cases),
+--     FIVETRAN.SALESFORCE.OPPORTUNITY (CLOSE_DATE),
+--     SALES.RAVEN.D_SALESFORCE_ACCOUNT_CUSTOMERS (DISTRICT, RVP) and
+--     SALES.SE_REPORTING.SE_ORG_HIERARCHY_VW (lead SE's manager).
+--     The app applies the rolling 30-day close window and the New Business default.
+SELECT OPPORTUNITY_ID, OPPORTUNITY_NAME, ACCOUNT_ID, ACCOUNT_NAME, REGION, STAGE_NAME,
+       OPPORTUNITY_TYPE, CLOSE_DATE, OWNER, LEAD_SE, DISTRICT, RVP, SE_MANAGER, USE_CASES
+FROM ACCOUNT_ENGINEERING.PIPELINE.V_WINGMAN_OPEN_OPPORTUNITIES;
